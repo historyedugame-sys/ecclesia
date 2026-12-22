@@ -1,6 +1,6 @@
 // 에클레시아 서비스 워커: 한 번 열면 게임 파일을 저장해 두어 인터넷 없이도 열림.
 // 게임을 고쳐 올릴 때는 아래 VERSION 숫자를 바꾸면 휴대폰에 새 판이 내려받아짐.
-const VERSION = 'ekklesia-v50';
+const VERSION = 'ekklesia-v64';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
