@@ -438,11 +438,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #coach .cap{position:relative;width:92px;height:92px;box-sizing:border-box;border-radius:14px;border:3px solid #1B1512;background:linear-gradient(90deg,#B9B4A9 0,#D6D2C8 12%,#D6D2C8 88%,#ABA69B 100%);box-shadow:inset 0 -9px 0 #918C81,0 5px 0 #1B1512,0 9px 10px rgba(27,21,18,.35)}
 #coach .cap::before{content:'';position:absolute;left:9px;right:9px;top:4px;bottom:17px;border-radius:10px;background:linear-gradient(#FFFFFF,#EFECE4);box-shadow:0 0 0 1px #A8A398,inset 0 -3px 5px rgba(0,0,0,.08)}
 #coach .cap svg{position:absolute;left:50%;top:calc(50% - 7px);width:44%;height:44%;transform:translate(-50%,-50%)}
+#coach .key:not(.sub) .cap,#coach .vchip{animation:kblink 1s steps(2) infinite}@keyframes kblink{0%{filter:none}50%{filter:brightness(1.18) drop-shadow(0 0 7px #FFF6D8)}}
 #coach .key.sub{font-size:18px;font-weight:700;line-height:31px}#coach .key.sub .cap{background:linear-gradient(90deg,#A9A498 0,#C2BDB1 12%,#C2BDB1 88%,#9C978B 100%)}#coach .key.sub .cap::before{background:linear-gradient(#E4E0D6,#D6D1C5)}
-#coach{word-break:keep-all;position:absolute;z-index:6;width:460px;box-sizing:border-box;padding:22px 26px;background:var(--gold);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 #000;display:none;font-size:22px;font-weight:700;line-height:1.5;animation:pop .2s}
+#coach{word-break:keep-all;position:absolute;z-index:6;width:460px;box-sizing:border-box;padding:22px 26px 21px;background:var(--gold);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 #000;display:none;font-size:22px;font-weight:700;line-height:1.5;animation:pop .2s}
 </style>
 <div id="ov" role="dialog" aria-modal="true"><div id="ovb"></div></div>
-<div id="coach"><div id="ctext"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><button id="cskip" style="padding:8px 2px;border:0;background:none;color:var(--ink);font:700 18px 'Noto Sans KR',sans-serif;text-decoration:underline;cursor:pointer">▶ 연습 건너뛰기</button><button class="btn2" id="cnext" style="height:50px;padding:0 26px;font-size:20px;border-color:var(--ink);background:var(--ink)">다음</button></div></div>
+<div id="coach"><div id="ctext"></div><div style="display:flex;justify-content:flex-end;align-items:center;margin-top:10px"><button id="cskip" style="display:none;padding:8px 2px;border:0;background:none;color:var(--ink);font:700 18px 'Noto Sans KR',sans-serif;text-decoration:underline;cursor:pointer">▶ 연습 건너뛰기</button><button class="btn2" id="cnext" style="height:50px;padding:0 26px;font-size:20px;border-color:var(--ink);background:var(--ink)">다음</button></div></div>
 </div>
 <div id="rot">휴대폰을 가로로 돌리면 더 크게 보입니다</div>
 <script>
@@ -869,6 +870,12 @@ function buildCity(el, mode, hr) {
   // 도시 (실제 좌표, top 470 기준)
   let c = '';
   const T = (y) => y - 470;
+  // 집도 사람이 뒤로 지나가도록: 화면 좌표 상자를 모으고 한 번 더 위에 그림
+  const hb = []; let hs = '';
+  const H = (x, y, w, hh, p, kd) => { const s = house(x, y, w, hh, p, kd); hb.push([x, y + 470 - (kd === 2 ? 16 : 0), x + w, y + 470 + hh]); hs += s; return s; };
+  // 나무도 같은 방식 (사이프러스 8×27, 올리브 20×20)
+  const Cy = (x, y, p) => { const s = cypress(x, y, p); hb.push([x, y + 470, x + 8, y + 497]); hs += s; return s; };
+  const Ol = (x, y, p) => { const s = olive(x, y, p); hb.push([x, y + 470, x + 20, y + 490]); hs += s; return s; };
   // 항구: 배와 부두, 선박 창고
   c += R(0, 74, 250, 8, p.stone) + R(240, 80, 190, 6, p.stone);
   c += R(30, 40, 70, 8, '#5C3F2B') + R(100, 44, 8, 4, '#B08A3E') + R(64, 14, 2, 26, '#3E2A1C') + R(54, 18, 22, 18, p.wall);
@@ -878,34 +885,36 @@ function buildCity(el, mode, hr) {
   // 뒷줄 민가 (아크로폴리스 기슭)
   const kinds = [1, 2, 1, 1, 2, 'c', 1, 2, 1, 'c', 2, 1, 1, 2, 'c', 1, 2, 1, 1, 'c', 2, 1, 2];
   let k = 0;
-  for (let x = 270; x < 1260; x += 44) { const kd = kinds[k++ % kinds.length]; if (kd === 'c') c += cypress(x + 14, T(466), p); else c += house(x, T(478), 36, 26, p, kd); }
-  for (let x = 270; x < 420; x += 50) c += house(x, T(518), 40, 28, p, x === 320 ? 2 : 1);
-  c += house(884, T(518), 80, 32, p, 'v') + cypress(972, T(508), p) + house(990, T(518), 38, 28, p, 2) + house(1036, T(518), 38, 28, p, 1) + olive(1082, T(514), p) + house(1112, T(518), 80, 32, p, 'v') + house(1200, T(518), 38, 28, p, 2);
+  for (let x = 270; x < 1260; x += 44) { const kd = kinds[k++ % kinds.length]; if (kd === 'c') c += Cy(x + 14, T(466), p); else c += H(x, T(478), 36, 26, p, kd); }
+  for (let x = 270; x < 420; x += 50) c += H(x, T(518), 40, 28, p, x === 320 ? 2 : 1);
+  c += H(884, T(518), 80, 32, p, 'v') + Cy(972, T(508), p) + H(990, T(518), 38, 28, p, 2) + H(1036, T(518), 38, 28, p, 1) + Ol(1082, T(514), p) + H(1112, T(518), 80, 32, p, 'v') + H(1200, T(518), 38, 28, p, 2);
   // 왼쪽 주거 구역
-  c += house(0, T(564), 40, 30, p, 2) + house(46, T(564), 86, 34, p, 'v') + cypress(138, T(556), p) + house(152, T(564), 40, 30, p, 1) + house(198, T(564), 40, 30, p, 2) + olive(244, T(562), p) + house(270, T(564), 86, 34, p, 'v') + house(364, T(564), 40, 30, p, 2);
-  c += house(6, T(642), 40, 34, p, 1) + house(52, T(642), 40, 34, p, 2) + olive(98, T(640), p) + house(124, T(642), 90, 36, p, 'v') + house(222, T(642), 40, 34, p, 2) + cypress(270, T(632), p) + house(284, T(642), 40, 34, p, 1) + house(330, T(642), 40, 34, p, 2) + cypress(378, T(632), p);
+  c += H(0, T(564), 40, 30, p, 2) + H(46, T(564), 86, 34, p, 'v') + Cy(138, T(556), p) + H(152, T(564), 40, 30, p, 1) + H(198, T(564), 40, 30, p, 2) + Ol(244, T(562), p) + H(270, T(564), 86, 34, p, 'v') + H(364, T(564), 40, 30, p, 2);
+  c += H(6, T(642), 40, 34, p, 1) + H(52, T(642), 40, 34, p, 2) + Ol(98, T(640), p) + H(124, T(642), 90, 36, p, 'v') + H(222, T(642), 40, 34, p, 2) + Cy(270, T(632), p) + H(284, T(642), 40, 34, p, 1) + H(330, T(642), 40, 34, p, 2) + Cy(378, T(632), p);
   // 헤파이스토스 신전 (콜로노스 언덕)
   c += R(560, T(548), 170, 18, p.bush) + R(576, T(542), 138, 6, p.bush2);
   c += R(590, T(536), 110, 6, p.temple2); for (let i = 0; i < 9; i++) c += R(594 + i * 12, T(516), 4, 20, p.temple); c += R(590, T(510), 110, 6, p.temple2) + R(600, T(504), 90, 6, p.temple2) + R(618, T(498), 54, 6, p.temple2);
-  c += cypress(548, T(530), p) + cypress(736, T(530), p);
+  c += Cy(548, T(530), p) + Cy(736, T(530), p);
   // 아고라 광장
   c += R(430, 96, 450, 110, p.plaza);
-  c += R(446, 100, 268, 10, p.roof) + R(450, 110, 260, 10, p.shade); for (let i = 0; i < 13; i++) c += R(456 + i * 20, 110, 6, 10, p.wall); c += R(450, 120, 260, 6, p.stone);
-  c += R(750, 88, 90, 8, p.roof) + R(734, 96, 122, 8, p.roof) + R(740, 104, 110, 44, p.wall) + R(786, 122, 18, 26, p.shade) + R(754, 114, 12, 10, p.win) + R(824, 114, 12, 10, p.win);
+  let ag = ''; // 아고라 건물·좌판·조각상: 사람이 그 뒤로 지나가도록 한 번 더 위에 그림
+  ag += R(446, 100, 268, 10, p.roof) + R(450, 110, 260, 10, p.shade); for (let i = 0; i < 13; i++) ag += R(456 + i * 20, 110, 6, 10, p.wall); ag += R(450, 120, 260, 6, p.stone);
+  ag += R(750, 88, 90, 8, p.roof) + R(734, 96, 122, 8, p.roof) + R(740, 104, 110, 44, p.wall) + R(786, 122, 18, 26, p.shade) + R(754, 114, 12, 10, p.win) + R(824, 114, 12, 10, p.win);
   // 톨로스 (원형 건물)
-  c += R(772, 160, 52, 4, p.roof) + R(764, 164, 68, 6, p.roof) + R(766, 170, 64, 24, p.wall) + R(790, 178, 14, 16, p.shade) + R(772, 174, 6, 8, p.win) + R(818, 174, 6, 8, p.win);
+  ag += R(772, 160, 52, 4, p.roof) + R(764, 164, 68, 6, p.roof) + R(766, 170, 64, 24, p.wall) + R(790, 178, 14, 16, p.shade) + R(772, 174, 6, 8, p.win) + R(818, 174, 6, 8, p.win);
   // 시장 좌판
   const awn = ['#2F5D8A', '#C8643B', '#6E7B3A', '#8A3B2E', '#B08A3E'];
-  for (let i = 0; i < 5; i++) c += stall(452 + i * 52, 140, p, awn[i]);
+  for (let i = 0; i < 5; i++) ag += stall(452 + i * 52, 140, p, awn[i]);
   // 조각상과 가로수
-  c += statue(716, 156, p) + statue(732, 156, p);
-  c += olive(436, 176, p) + olive(696, 182, p) + olive(852, 176, p) + cypress(740, 182, p);
+  ag += statue(716, 156, p) + statue(732, 156, p);
+  ag += Ol(436, 176, p) + Ol(696, 182, p) + Ol(852, 176, p) + Cy(740, 182, p);
+  c += ag;
   // 프닉스
   c += R(960, 130, 120, 10, p.stone) + R(945, 140, 150, 10, p.shade) + R(930, 150, 180, 10, p.stone) + R(1012, 120, 16, 10, p.wall);
-  c += olive(904, 150, p) + cypress(1116, 128, p);
+  c += Ol(904, 150, p) + Cy(1116, 128, p);
   // 오른쪽 주거 구역
-  c += house(1140, T(572), 40, 30, p, 2) + house(1186, T(572), 86, 34, p, 'v');
-  c += house(1126, T(642), 40, 34, p, 1) + olive(1170, T(640), p) + house(1196, T(642), 40, 34, p, 2) + house(1242, T(642), 38, 34, p, 1);
+  c += H(1140, T(572), 40, 30, p, 2) + H(1186, T(572), 86, 34, p, 'v');
+  c += H(1126, T(642), 40, 34, p, 1) + Ol(1170, T(640), p) + H(1196, T(642), 40, 34, p, 2) + H(1242, T(642), 38, 34, p, 1);
   h += `<svg class="ab" aria-hidden="true" viewBox="0 0 1280 222" shape-rendering="crispEdges" style="left:0;top:470px;width:1280px;height:222px">${c}</svg>`;
 
   // 사람들 (건물 크기에 맞춘 6×12 픽셀)
@@ -920,11 +929,16 @@ function buildCity(el, mode, hr) {
     [480, 610, 160, 13], [560, 632, 140, 10], [640, 616, 90, 8], [720, 648, 100, 12], [800, 640, 50, 7], [500, 670, 180, 15], [620, 584, 110, 9], [860, 650, 20, 6],
     [80, 549, 160, 12], [200, 550, 140, 11], [10, 627, 160, 13], [120, 628, 200, 16], [300, 627, 80, 8], [70, 533, 120, 10], [420, 548, 160, 14],
     [1160, 614, 80, 9], [1220, 616, 40, 6], [560, 506, 220, 17], [980, 506, 140, 12], [1180, 506, 70, 8], [900, 640, 160, 14], [1000, 664, 120, 11]);
-  walk.forEach(([x, y, d, s], i) => { if (mode === 'night' && i % 2) return; pp += person(x, y, i, `--d:${d}px;animation:stroll ${s}s linear infinite alternate ${-(i * 1.7) % s}s`); });
+  // 아고라 건물(화면 좌표)과 겹쳐 지나가는 사람은 건물 뒤편으로: 발이 건물 아래 끝보다 위에 있으면 뒤
+  const AGB = [[446, 570, 714, 596], [734, 558, 856, 618], [764, 630, 832, 664], [452, 610, 712, 630], [716, 626, 746, 648]];
+  const behind = (x, y, d) => AGB.concat(hb).some(([x0, y0, x1, y1]) => x < x1 && x + d + 6 > x0 && y + 12 > y0 && y + 12 <= y1 + 2);
+  let pb = '';
+  walk.forEach(([x, y, d, s], i) => { if (mode === 'night' && i % 2) return; const q = person(x, y, i, `--d:${d}px;animation:stroll ${s}s linear infinite alternate ${-(i * 1.7) % s}s`); if (behind(x, y, d)) pb += q; else pp += q; });
   for (let i = 0; i < 5; i++) { pp += person(462 + i * 52, 622, i + 3, ''); if (mode === 'day' || mode === 'evening') pp += person(476 + i * 52, 624, i + 5, '') + person(452 + i * 52, 630, i + 1, ''); }
   for (let i = 0; i < 12; i++) pp += person(944 + i * 13, 608, i + 2, '');
   for (let i = 0; i < 8; i++) pp += person(966 + i * 14, 598, i + 4, '');
   pp += person(1017, 578, 0, '');
+  h += `<div class="ab" style="inset:0;filter:${p.dim}">${pb}</div><svg class="ab" aria-hidden="true" viewBox="0 0 1280 222" shape-rendering="crispEdges" style="left:0;top:470px;width:1280px;height:222px">${hs}${ag}</svg>`;
   h += `<div class="ab" style="inset:0;filter:${p.dim}">${pp}</div>`;
   h += meander(0, '#1B1512', '#C8643B') + meander(666, '#1B1512', '#C8643B');
   el.innerHTML = h;
@@ -1733,7 +1747,7 @@ function vote(v) { if (typeof tapClear === 'function') tapClear();
     if (S.practice) { // 연습 투표 뒤: 같은 튜토리얼 칸으로 마무리
       const co = $('coach'), nx = $('cnext');
       $('ctext').innerHTML = '이제 튜토리얼이 끝났습니다.<br>당신의 현명한 판단을 기원합니다.';
-      co.classList.add('mid'); co.style.left = 310 + WIDE / 2 + 'px'; co.style.top = '236px'; co.classList.remove('ask'); $('cskip').style.display = 'none'; nx.textContent = '민회 시작하기'; nx.style.display = ''; nx.style.margin = '8px auto 0'; co.style.display = 'block'; S.tutEnd = true;
+      co.classList.add('mid'); co.style.left = 310 + WIDE / 2 + 'px'; co.style.top = '236px'; co.style.paddingBottom = '31px'; /* 마지막 쪽지: 위·아래 여백을 같게 */ co.classList.remove('ask'); $('cskip').style.display = 'none'; nx.textContent = '민회 참여하기'; nx.style.display = ''; nx.parentElement.style.display = 'flex'; co.dataset.adv = ''; nx.style.margin = '8px auto 0'; co.style.display = 'block'; S.tutEnd = true;
       nx.onclick = () => { if (S.leaving) return; S.leaving = true; S.tutEnd = false; co.style.display = 'none'; nx.style.margin = ''; leave(() => { S.leaving = false; nextMotion(); }); };
       nx.focus();
       return;
@@ -2039,37 +2053,40 @@ function tutorial() {
   S.tutEnd = false; S.guide = true; // 안내가 끝날 때까지 투표를 막음
   S.left = SEC; drawClock();
   const steps = [
-    { x: 310, y: 226, mid: true, html: '<div style="font-size:26px;font-weight:900;margin-bottom:12px">‘에클레시아’에 오신 것을 환영합니다!</div>이 화면은 게임 진행 방법을 익히기 위한 튜토리얼입니다.' },
+    { x: 310, y: 226, mid: true, html: '<div style="font-size:26px;font-weight:900;margin-bottom:12px">‘에클레시아’에 오신 것을 환영합니다!</div>이 화면은 게임 진행 방법을 익히기 위한 튜토리얼입니다.<br>엔터 키를 누르면 다음 설명으로 넘어갑니다.' },
     { x: 536, y: 366, el: 'scroll', t: '연설가가 제안한 안건을 정리한 문서입니다.\n이번 에클레시아(민회)에서 논의하고 결정할 구체적인 내용을 확인할 수 있습니다.' },
     { x: 800, y: 366, el: 'dA', t: '연설가의 정보가 담긴 석판입니다.\n이름이 적힌 석판을 클릭하거나 스페이스바를 누르면 연설가의 신분, 출신, 성향 등을 확인할 수 있습니다.' },
     { x: 660, y: 146, el: 'fxp', open: true, t: '키보드의 ↑ 방향키를 한 번 누르면 해당 안건에 찬성했을 때 예상되는 효과를 확인할 수 있습니다.\n↓ 방향키를 누르면 내용이 접힙니다.' },
     { x: 44, y: 330, el: 'fxp', cr: true, t: '↑ 방향키를 두 번 누르면 해당 안건에 반대하는 시민의 목소리를 확인할 수 있습니다.\n↓ 방향키를 누르면 내용이 접힙니다.' },
     { x: 44, y: 330, el: 'fxp', hex: true, t: '↑ 방향키를 세 번 누르면 해당 안건에 찬성했을 때 우리 폴리스의 성향이 어떻게 바뀔지 확인할 수 있습니다. 단, 폴리스의 전망은 한 판에 최대 3번까지 확인할 수 있으므로 꼭 필요할 때만 이용하세요.\n↓ 방향키를 누르면 내용이 접힙니다.' },
-    { x: 28, y: 64, el: 'fxp', hex: true, big: true, html: '<div class="ct1">폴리스의 성향은 여섯 가지 요소로 나타납니다.</div><ul class="cpl"><li><b>민주 정치</b>: 많은 시민이 정치에 참여하는 정도</li><li><b>상업·해상</b>: 바다와 상공업으로 살림을 꾸리는 정도</li><li><b>개인 중심</b>: 개인의 자유와 능력을 존중하는 정도</li><li><b>군사 통치</b>: 군사력을 중심으로 나라를 꾸리는 정도</li><li><b>농업·육상</b>: 땅과 농사를 바탕으로 하는 정도</li><li><b>공동체 중심</b>: 공동체의 질서와 단결을 앞세우는 정도</li></ul><div><b class="cup">▲</b>는 해당 성향이 강해짐을 <b class="cdn">▼</b>는 약해짐을 의미합니다.<br>화살표는 올라가는지 내려가는지만 알려 줍니다. 얼마나 바뀌는지는 안건마다 다릅니다.</div><div class="ct2">모든 투표가 끝나면 여섯 가지 성향이 육각형 그래프로 나타나며 여러분의 선택에 따라 프로테아가 어떤 폴리스로 발전했는지 확인할 수 있습니다.</div>' }, // 여섯 가지 성향 설명
+    { x: 28, y: 64, el: 'fxp', hex: true, big: true, html: '<div class="ct1">폴리스의 성향은 다음 여섯 가지 요소로 나타납니다.</div><ul class="cpl"><li><b>민주 정치</b>: 많은 시민이 정치에 참여하는 정도</li><li><b>상업·해상</b>: 상공업과 해상 활동을 중시하는 정도</li><li><b>개인 중심</b>: 개인의 자유와 능력을 존중하는 정도</li><li><b>군사 통치</b>: 군사력을 중심으로 나라를 운영하는 정도</li><li><b>농업·육상</b>: 농업과 육상 활동을 중시하는 정도</li><li><b>공동체 중심</b>: 공동체의 질서와 단결을 중시하는 정도</li></ul><div><b class="cup">▲</b>는 해당 성향이 강해짐을 <b class="cdn">▼</b>는 약해짐을 의미합니다. 화살표는 변화의 방향만 나타내며 변화의 크기는 안건마다 다릅니다.</div><div class="ct2">모든 투표가 끝나면 여섯 가지 성향이 육각형 그래프로 나타납니다. 이를 통해 여러분의 선택에 따라 프로테아가 어떤 폴리스로 발전했는지 확인할 수 있습니다.</div>' }, // 여섯 가지 성향 설명
     { x: 540, y: 250, el: 'sayL', t: '말풍선에는 해당 안건에 대한 연설가의 주장이 담겨 있습니다.' },
     { x: 410, y: 84, el: 'meters', t: '외교 관계 게이지는 프로테아가 아테네와 스파르타 중 어느 나라와 더 긴밀한 관계를 맺고 있는지 실시간으로 보여 줍니다.' },
     { x: 310, y: 150, mid: true, vote: true, html: `<div style="font-size:26px;font-weight:900">이제 투표해 봅시다.</div><div class="keys" role="img" aria-label="키보드 왼쪽 화살표는 찬성, 오른쪽 화살표는 반대, 위쪽은 예상 효과 열기, 아래쪽은 닫기"><i></i><div class="key sub">열기<span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M10.5 5 3.5 12l7 7" fill="none" stroke="#111" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" transform="rotate(90 12 12)"/></svg></span></div><i></i><div class="key"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M10.5 5 3.5 12l7 7" fill="none" stroke="#111" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" transform="rotate(0 12 12)"/></svg></span>찬성</div><div class="key sub"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M10.5 5 3.5 12l7 7" fill="none" stroke="#111" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" transform="rotate(270 12 12)"/></svg></span>닫기</div><div class="key"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4M10.5 5 3.5 12l7 7" fill="none" stroke="#111" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 12 12)"/></svg></span>반대</div></div><div>자신의 소신에 따라 투표해 보세요!</div>` }
   ];
   if (TOUCH) { // 휴대폰: 키보드 대신 누르는 방법으로 안내
+    steps[0].html = steps[0].html.replace('엔터 키를 누르면', '노란 쪽지를 누르면');
     steps[2].t = '연설가의 정보가 담긴 석판입니다.\n이름이 적힌 석판을 누르면 연설가의 신분, 출신, 성향 등을 확인할 수 있습니다.';
     steps[3].t = '파란색 탭을 누르면 해당 안건에 찬성했을 때 예상되는 효과를 확인할 수 있습니다.\n파란색 탭을 다시 누르면 내용이 접힙니다.';
     steps[4].t = '빨간색 탭을 누르면 해당 안건에 반대하는 시민의 목소리를 확인할 수 있습니다.\n빨간색 탭을 다시 누르면 내용이 접힙니다.';
     steps[5].t = '노란색 탭을 누르면 해당 안건에 찬성했을 때 우리 폴리스의 성향이 어떻게 바뀔지 확인할 수 있습니다. 단, 폴리스의 전망은 한 판에 최대 3번까지 확인할 수 있으므로 꼭 필요할 때만 이용하세요.\n노란색 탭을 다시 누르면 내용이 접힙니다.';
-    steps[9].html = '<div style="font-size:26px;font-weight:900">이제 투표해 봅시다.</div><div style="display:flex;justify-content:center;gap:14px;margin:12px 0"><b style="padding:6px 16px;background:#1B1512;color:#F3C46B;font-size:22px">◀ 찬성</b><b style="padding:6px 16px;background:#1B1512;color:#E08A6A;font-size:22px">반대 ▶</b></div><div>같은 쪽을 한 번 더 누르면 투표가 확정됩니다.</div>';
+    steps[9].html = '<div style="font-size:26px;font-weight:900">이제 투표해 봅시다.</div><div style="display:flex;justify-content:center;gap:14px;margin:12px 0"><b class="vchip" style="padding:6px 16px;background:#1B1512;color:#F3C46B;font-size:22px">◀ 찬성</b><b class="vchip" style="padding:6px 16px;background:#1B1512;color:#E08A6A;font-size:22px">반대 ▶</b></div><div>같은 쪽을 한 번 더 누르면 투표가 확정됩니다.</div>';
   }
   for (let i = steps.length - 1; i >= 0; i--) if ((FXMODE === 'none' && steps[i].el === 'fxp') || (FXMODE === 'fx' && steps[i].hex)) steps.splice(i, 1);
   let k = 0;
   const co = $('coach');
   const draw = () => {
     const st = steps[k];
-    co.style.left = st.x + (st.x > 100 ? WIDE / 2 : 0) + 'px'; /* 넓힌 무대에서는 가리키는 것을 따라 옮김 */ co.style.top = st.y + 'px'; if (st.html) { $('ctext').innerHTML = st.html; } else $('ctext').innerHTML = esc(st.t).replace(/\n/g, '<br>'); /* \n = 줄바꿈 */ co.classList.toggle('mid', !!st.mid); co.classList.toggle('big', !!st.big); co.classList.toggle('ask', !!st.vote); $('cnext').textContent = '다음'; $('cskip').style.display = '';
-    $('cnext').style.display = st.vote ? 'none' : ''; co.style.display = 'block';
+    co.style.paddingBottom = k === 0 ? '24px' : ''; /* 첫 쪽지: 위·아래 여백 맞춤 */ co.style.left = st.x + (st.x > 100 ? WIDE / 2 : 0) + 'px'; /* 넓힌 무대에서는 가리키는 것을 따라 옮김 */ co.style.top = st.y + 'px'; if (st.html) { $('ctext').innerHTML = st.html; } else $('ctext').innerHTML = esc(st.t).replace(/\n/g, '<br>'); /* \n = 줄바꿈 */ co.classList.toggle('mid', !!st.mid); co.classList.toggle('big', !!st.big); co.classList.toggle('ask', !!st.vote); $('cnext').textContent = '다음'; $('cskip').style.display = 'none'; /* 연습 건너뛰기 버튼은 쓰지 않음 */
+    $('cnext').style.display = 'none'; $('cnext').parentElement.style.display = 'none'; co.dataset.adv = st.vote ? '' : '1'; /* '다음' 버튼 없이 엔터 키(PC)·쪽지 누르기(휴대폰)로 넘어감 */ co.style.display = 'block';
     const dw = st.hex ? 3 : st.cr ? 2 : st.open ? 1 : 0, moving = dw !== DL; setDrawer(dw); light(st.el);
     co.style.visibility = moving && st.el ? 'hidden' : ''; // 서랍이 움직이는 동안은 감췄다가, 다 열린 자리에 바로 나타남
     if (st.vote) S.guide = false;
     if (st.el) { placeCoach(st.el); clearTimeout(S.pcT); S.pcT = setTimeout(() => { placeCoach(st.el); co.style.visibility = ''; }, moving ? 700 : 950); } // 서랍이 다 열린 뒤에도 한 번 더 확인
   };
   $('cnext').onclick = () => { $('cnext').blur(); k++; draw(); };
+  co._next = () => { if (co.dataset.adv !== '1' || co.style.visibility === 'hidden') return; co.dataset.adv = ''; k++; draw(); };
+  co.onclick = () => { if (TOUCH) co._next(); };
   $('cskip').onclick = () => {
     if (S.leaving || S.busy) return;
     S.busy = S.leaving = true; S.guide = false; co.style.display = 'none'; co.style.visibility = ''; light(null);
@@ -2078,12 +2095,13 @@ function tutorial() {
   S.tutWait = true; setTimeout(() => { S.tutWait = false; draw(); }, 2400); // 말풍선까지 다 나온 뒤 안내 시작
 }
 
-// PC 튜토리얼: 오른쪽 화살표(→)를 누르면 안내의 '다음'(마지막에는 '민회 시작하기')으로 넘어감
+// PC 튜토리얼: 엔터 키를 누르면 다음 설명으로 (마지막에는 '민회 참여하기' 버튼)
 addEventListener('keydown', (e) => {
-  if (e.key !== 'ArrowRight' || TOUCH || e.repeat) return;
+  if (e.key !== 'Enter' || TOUCH || e.repeat) return;
   const co = $('coach'), nx = $('cnext');
-  if (!co || co.style.display === 'none' || !nx || nx.style.display === 'none' || $('ov').classList.contains('on')) return;
-  e.preventDefault(); e.stopImmediatePropagation(); nx.click();
+  if (!co || co.style.display === 'none' || $('ov').classList.contains('on')) return;
+  if (co.dataset.adv === '1') { e.preventDefault(); e.stopImmediatePropagation(); co._next && co._next(); }
+  else if (nx && nx.style.display !== 'none' && nx.parentElement.style.display !== 'none') { e.preventDefault(); e.stopImmediatePropagation(); nx.click(); }
 }, true);
 
 /* ---------- 서류 확대 ---------- */
